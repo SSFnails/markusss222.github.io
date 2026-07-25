@@ -30,7 +30,7 @@ export default async function handler(req, res) {
     // текущий статус, чтобы не переделывать уже обработанную заявку
     const cur = await fetch(`${url}/rest/v1/bookings?id=eq.${bookingId}&select=status,slot_id`, { headers: h }).then((r) => r.json())
     if (!cur?.[0]) {
-      await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Заявка не найдена' })
+      await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Это тестовая кнопка, заявки уже нет.', show_alert: true })
       return res.status(200).json({ ok: true })
     }
 
@@ -38,21 +38,22 @@ export default async function handler(req, res) {
     let toast = ''
     if (action === 'confirm') {
       await fetch(`${url}/rest/v1/bookings?id=eq.${bookingId}`, { method: 'PATCH', headers: h, body: JSON.stringify({ status: 'confirmed' }) })
-      note = '\n\nПодтверждена ✅'
-      toast = 'Подтверждено'
+      note = '\n\n✅ ЗАПИСЬ ПОДТВЕРЖДЕНА'
+      toast = 'Готово! Запись подтверждена ✅'
     } else if (action === 'cancel') {
       await fetch(`${url}/rest/v1/bookings?id=eq.${bookingId}`, { method: 'PATCH', headers: h, body: JSON.stringify({ status: 'cancelled' }) })
       if (cur[0].slot_id) {
         await fetch(`${url}/rest/v1/slots?id=eq.${cur[0].slot_id}`, { method: 'PATCH', headers: h, body: JSON.stringify({ status: 'free', booking_id: null }) })
       }
-      note = '\n\nОтменена ❌, окошко снова свободно'
-      toast = 'Отменено'
+      note = '\n\n❌ ЗАПИСЬ ОТМЕНЕНА, окошко снова свободно'
+      toast = 'Отменено. Окошко снова свободно.'
     } else {
       await tg('answerCallbackQuery', { callback_query_id: cq.id })
       return res.status(200).json({ ok: true })
     }
 
-    await tg('answerCallbackQuery', { callback_query_id: cq.id, text: toast })
+    // всплывающее окно, чтобы Даша сразу видела результат на экране
+    await tg('answerCallbackQuery', { callback_query_id: cq.id, text: toast, show_alert: true })
     if (chatId && messageId) {
       // убираем кнопки и дописываем итог, чтобы не нажали повторно
       await tg('editMessageText', { chat_id: chatId, message_id: messageId, text: origText + note, reply_markup: { inline_keyboard: [] } })
