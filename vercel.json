@@ -4,6 +4,7 @@
   ],
   "crons": [
     { "path": "/api/ping", "schedule": "0 9 * * *" },
-    { "path": "/api/backup", "schedule": "0 7 * * 1" }
+    { "path": "/api/backup", "schedule": "0 7 * * 1" },
+    { "path": "/api/digest", "schedule": "0 6 * * *" }
   ]
 }
