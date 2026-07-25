@@ -55,6 +55,10 @@ export default function BookingDetails({ booking, onClose, onChanged }) {
     if (status === 'cancelled' && b.slot_id) {
       await supabase.from('slots').update({ status: 'free', booking_id: null }).eq('id', b.slot_id)
     }
+    // подтверждение окончательно закрывает окошко (было "ждёт подтверждения")
+    if (['confirmed', 'done', 'no_show'].includes(status) && b.slot_id) {
+      await supabase.from('slots').update({ status: 'busy', booking_id: b.id }).eq('id', b.slot_id)
+    }
     onChanged()
   }
 

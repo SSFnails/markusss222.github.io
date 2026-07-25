@@ -29,7 +29,8 @@ create table if not exists slots (
   id uuid primary key default gen_random_uuid(),
   date date not null,
   time time not null,
-  status text not null default 'free' check (status in ('free', 'busy', 'blocked')),
+  -- pending = клиентка записалась, ждём подтверждения мастера (время уже недоступно другим)
+  status text not null default 'free' check (status in ('free', 'pending', 'busy', 'blocked')),
   booking_id uuid,
   unique (date, time)
 );
@@ -164,7 +165,8 @@ begin
     values (v_client, p_slot_id, v_slot.date, v_slot.time, p_service_id, p_with_design, v_price, p_reference_url, 'new', nullif(trim(p_note), ''))
     returning id into v_booking;
 
-  update slots set status = 'busy', booking_id = v_booking where id = p_slot_id;
+  -- время сразу недоступно другим клиентам, но помечено как ждущее подтверждения
+  update slots set status = 'pending', booking_id = v_booking where id = p_slot_id;
 
   return v_booking;
 end;

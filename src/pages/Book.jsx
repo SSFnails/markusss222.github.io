@@ -167,6 +167,17 @@ export default function Book() {
                     canNext={cursorKey < monthKeys[monthKeys.length - 1]}
                   />
                 )}
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-cream-dim">
+                  <span className="flex items-center gap-1.5">
+                    <span className="font-display text-cream">12:00</span> свободно
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="pending-mark font-display">12:00</span> ждёт подтверждения
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="strike font-display">12:00</span> занято
+                  </span>
+                </div>
                 {dates.length === 0 && (
                   <p className="mt-3 text-sm text-cream-dim">
                     Всё занято. Загляните позже, окошки открываются регулярно.

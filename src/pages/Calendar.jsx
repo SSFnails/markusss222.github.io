@@ -123,9 +123,10 @@ export default function Calendar() {
                       </span>
                       {s.status === 'free' && <span className="text-sm text-ok">свободно</span>}
                       {s.status === 'blocked' && <span className="text-sm text-cream-dim">заблокировано</span>}
-                      {s.status === 'busy' && booking && (
-                        <button className="text-sm text-cream underline decoration-gold/40 underline-offset-4" onClick={() => setSelected(booking)}>
+                      {(s.status === 'busy' || s.status === 'pending') && booking && (
+                        <button className="text-left text-sm text-cream underline decoration-gold/40 underline-offset-4" onClick={() => setSelected(booking)}>
                           {booking.clients?.name || 'запись'}
+                          {s.status === 'pending' && <span className="block text-xs text-gold no-underline">ждёт подтверждения</span>}
                         </button>
                       )}
                     </div>
@@ -135,7 +136,7 @@ export default function Calendar() {
                           записать
                         </Btn>
                       )}
-                      {s.status !== 'busy' && (
+                      {(s.status === 'free' || s.status === 'blocked') && (
                         <>
                           <button onClick={() => toggleBlock(s)} className="rounded-lg bg-espresso px-2.5 py-1.5 text-xs text-cream-dim">
                             {s.status === 'blocked' ? 'открыть' : 'закрыть'}

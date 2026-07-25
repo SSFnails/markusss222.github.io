@@ -75,6 +75,20 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   transform: rotate(-5deg);
 }
 
+/* окошко занято заявкой, но мастер её ещё не подтвердила: помечено пунктиром, не зачёркнуто */
+.pending-mark {
+  position: relative;
+  color: var(--color-gold-dim);
+}
+.pending-mark::after {
+  content: '';
+  position: absolute;
+  left: -5%;
+  right: -5%;
+  bottom: 0;
+  border-bottom: 1.5px dashed var(--color-gold-dim);
+}
+
 /* лёгкое покачивание миньонов */
 @keyframes bob {
   0%, 100% { transform: translateY(0); }

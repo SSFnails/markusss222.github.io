@@ -89,7 +89,13 @@ export default function MonthSheet({
                       <div
                         key={s.time}
                         className={
-                          s.status === 'free' ? 'text-cream' : s.status === 'blocked' ? 'strike opacity-40' : 'strike'
+                          s.status === 'free'
+                            ? 'text-cream'
+                            : s.status === 'pending'
+                              ? 'pending-mark'
+                              : s.status === 'blocked'
+                                ? 'strike opacity-40'
+                                : 'strike'
                         }
                       >
                         {s.time.slice(0, 5)}

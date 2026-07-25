@@ -38,6 +38,10 @@ export default async function handler(req, res) {
     let toast = ''
     if (action === 'confirm') {
       await fetch(`${url}/rest/v1/bookings?id=eq.${bookingId}`, { method: 'PATCH', headers: h, body: JSON.stringify({ status: 'confirmed' }) })
+      // окошко из «ждёт подтверждения» становится окончательно занятым (зачёркнутым)
+      if (cur[0].slot_id) {
+        await fetch(`${url}/rest/v1/slots?id=eq.${cur[0].slot_id}`, { method: 'PATCH', headers: h, body: JSON.stringify({ status: 'busy' }) })
+      }
       note = '\n\n✅ ЗАПИСЬ ПОДТВЕРЖДЕНА'
       toast = 'Готово! Запись подтверждена ✅'
     } else if (action === 'cancel') {
