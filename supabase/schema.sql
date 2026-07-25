@@ -185,3 +185,30 @@ create policy "refs upload" on storage.objects
 create policy "refs read" on storage.objects
   for select to anon, authenticated
   using (bucket_id = 'refs');
+
+-- УВЕДОМЛЕНИЯ В TELEGRAM ----------------------------------------------------
+-- Новая заявка -> триггер асинхронно (pg_net) шлёт POST на /api/notify.
+-- Отвязано от записи: ошибка гасится, транзакция не откатывается.
+-- Реальный секрет подставляется при создании (лежит в Vercel env WEBHOOK_SECRET),
+-- в этом файле placeholder, чтобы не светить его в публичном репозитории.
+
+create extension if not exists pg_net;
+
+create or replace function notify_new_booking() returns trigger
+language plpgsql security definer set search_path = public, extensions as $fn$
+begin
+  perform net.http_post(
+    url := 'https://ssf-nails.vercel.app/api/notify',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-webhook-secret', '<WEBHOOK_SECRET>'),
+    body := jsonb_build_object('type', 'INSERT', 'table', 'bookings', 'record', to_jsonb(NEW))
+  );
+  return NEW;
+exception when others then
+  return NEW;  -- уведомление никогда не мешает самой записи
+end
+$fn$;
+
+drop trigger if exists trg_notify_new_booking on bookings;
+create trigger trg_notify_new_booking
+  after insert on bookings
+  for each row execute function notify_new_booking();
