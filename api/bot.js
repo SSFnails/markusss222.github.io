@@ -30,8 +30,10 @@ export default async function handler(req, res) {
       body: JSON.stringify(payload),
     }).then((r) => r.json())
 
-  const db = (path, opts = {}) =>
-    fetch(`${url}/rest/v1/${path}`, { headers: h, ...opts }).then((r) => r.json())
+  // чтение возвращает JSON, а обновление отвечает пустым телом: разбирать его нельзя
+  const db = (path) => fetch(`${url}/rest/v1/${path}`, { headers: h }).then((r) => r.json())
+  const dbPatch = (path, patch) =>
+    fetch(`${url}/rest/v1/${path}`, { method: 'PATCH', headers: h, body: JSON.stringify(patch) })
 
   const fmtDate = (iso) => {
     const d = new Date(iso + 'T12:00:00')
@@ -94,17 +96,17 @@ export default async function handler(req, res) {
       let note = ''
       let toast = ''
       if (action === 'confirm') {
-        await db(`bookings?id=eq.${bookingId}`, { method: 'PATCH', body: JSON.stringify({ status: 'confirmed' }) })
-        if (cur[0].slot_id) await db(`slots?id=eq.${cur[0].slot_id}`, { method: 'PATCH', body: JSON.stringify({ status: 'busy' }) })
+        await dbPatch(`bookings?id=eq.${bookingId}`, { status: 'confirmed' })
+        if (cur[0].slot_id) await dbPatch(`slots?id=eq.${cur[0].slot_id}`, { status: 'busy' })
         note = '\n\n✅ ЗАПИСЬ ПОДТВЕРЖДЕНА'
         toast = 'Готово! Запись подтверждена ✅'
       } else if (action === 'cancel') {
-        await db(`bookings?id=eq.${bookingId}`, { method: 'PATCH', body: JSON.stringify({ status: 'cancelled' }) })
-        if (cur[0].slot_id) await db(`slots?id=eq.${cur[0].slot_id}`, { method: 'PATCH', body: JSON.stringify({ status: 'free', booking_id: null }) })
+        await dbPatch(`bookings?id=eq.${bookingId}`, { status: 'cancelled' })
+        if (cur[0].slot_id) await dbPatch(`slots?id=eq.${cur[0].slot_id}`, { status: 'free', booking_id: null })
         note = '\n\n❌ ЗАПИСЬ ОТМЕНЕНА, окошко снова свободно'
         toast = 'Отменено. Окошко снова свободно.'
       } else if (action === 'done') {
-        await db(`bookings?id=eq.${bookingId}`, { method: 'PATCH', body: JSON.stringify({ status: 'done' }) })
+        await dbPatch(`bookings?id=eq.${bookingId}`, { status: 'done' })
         note = cur[0].price
           ? `\n\n💅 ВЫПОЛНЕНА, ${cur[0].price} р. в доход`
           : '\n\n💅 ВЫПОЛНЕНА. Цена не указана, впиши её в приложении, чтобы попала в доход.'
