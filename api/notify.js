@@ -3,7 +3,8 @@
 // Если что-то здесь упадёт, на саму запись это никак не влияет.
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false })
-  if (req.headers['x-webhook-secret'] !== process.env.WEBHOOK_SECRET) {
+  const secret = process.env.WEBHOOK_SECRET
+  if (!secret || req.headers['x-webhook-secret'] !== secret) {
     return res.status(401).json({ ok: false })
   }
   const token = process.env.TELEGRAM_BOT_TOKEN
