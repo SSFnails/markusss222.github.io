@@ -204,7 +204,6 @@ export default function Book() {
 
           <section>
             <Plate>Услуга</Plate>
-            <p className="mt-2 text-xs text-cream-dim">Цены: однотон / дизайн.</p>
             <div className="mt-3 space-y-1.5">
               {services.map((s) => (
                 <button
