@@ -117,7 +117,7 @@ export default function More() {
           <Plate>Услуги и цены</Plate>
           <Minion size={54} polish />
         </div>
-        <p className="mt-2 text-sm text-cream-dim">Цены: однотон / дизайн. Меняются сразу, ничего сохранять не нужно.</p>
+        <p className="mt-2 text-sm text-cream-dim">Цены меняются сразу, ничего сохранять не нужно.</p>
         <div className="mt-3 space-y-2">
           {services.map((s) => (
             <Card key={s.id} className={`!py-3 ${s.is_active ? '' : 'opacity-50'}`}>
@@ -159,8 +159,7 @@ export default function More() {
           </Btn>
         )}
         <p className="mt-3 text-xs leading-relaxed text-cream-dim">
-          В стоимость включены: снятие, маникюр и укрепление, ремонт до 2х ногтей, дизайн до 5 ногтей. За каждый
-          следующий ноготь с дизайном +100р.
+          В стоимость включены: снятие, маникюр и укрепление, ремонт до 2х ногтей.
         </p>
       </section>
 
