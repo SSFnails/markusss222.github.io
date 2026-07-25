@@ -26,14 +26,20 @@ export default async function handler(req, res) {
     let name = 'Клиент'
     let tg = ''
     let phone = ''
+    let allergy = false
+    let allergyNote = ''
     if (b.client_id) {
-      const c = await fetch(`${url}/rest/v1/clients?id=eq.${b.client_id}&select=name,telegram,phone`, { headers: h }).then((r) => r.json())
+      const c = await fetch(`${url}/rest/v1/clients?id=eq.${b.client_id}&select=name,telegram,phone,has_allergy,allergy_note`, { headers: h }).then((r) => r.json())
       if (c?.[0]) {
         name = c[0].name || name
         tg = c[0].telegram || ''
         phone = c[0].phone || ''
+        allergy = c[0].has_allergy
+        allergyNote = c[0].allergy_note || ''
       }
     }
+    // делаем тег кликабельным: @username Telegram линкует сам
+    if (tg && /^[a-zA-Z0-9_]+$/.test(tg)) tg = '@' + tg
     let service = 'решим на месте'
     if (b.service_id) {
       const s = await fetch(`${url}/rest/v1/services?id=eq.${b.service_id}&select=name`, { headers: h }).then((r) => r.json())
@@ -49,16 +55,27 @@ export default async function handler(req, res) {
       `Услуга: ${service}${b.with_design ? ', с дизайном' : ''}`,
     ]
     if (b.price) lines.push(`Цена: ${b.price} р.`)
+    if (allergy) lines.push(`⚠ Аллергия${allergyNote ? ': ' + allergyNote : ''} (дома кот)`)
     if (b.notes) lines.push(`Комментарий: ${b.notes}`)
-    lines.push('', 'Открой приложение, чтобы подтвердить.')
+    lines.push('', 'Подтверди или отмени прямо здесь:')
     const text = lines.join('\n')
+
+    // кнопки: подтвердить/отменить прямо из бота, окошко закроется/освободится само
+    const reply_markup = {
+      inline_keyboard: [
+        [
+          { text: 'Подтвердить ✅', callback_data: `confirm:${b.id}` },
+          { text: 'Отменить ❌', callback_data: `cancel:${b.id}` },
+        ],
+      ],
+    }
 
     // получателей может быть несколько (мастер и Марк), список через запятую
     for (const id of chatId.split(',').map((s) => s.trim()).filter(Boolean)) {
       await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: id, text }),
+        body: JSON.stringify({ chat_id: id, text, reply_markup }),
       })
     }
     res.status(200).json({ ok: true })
