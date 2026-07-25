@@ -148,11 +148,10 @@ export default async function handler(req, res) {
         await tg('sendMessage', { chat_id: chatId, text: 'Заявки, которые ждут подтверждения:', reply_markup: KEYBOARD })
         await sendList(chatId, list, 'Новых заявок нет, всё разобрано.')
       } else if (t === 'ближайшие записи' || t === '/next') {
-        const from2 = today()
-        const to = new Date(Date.now() + 3 * 3600 * 1000 + 14 * 86400000).toISOString().slice(0, 10)
-        const list = await db(`bookings?date=gte.${from2}&date=lte.${to}&status=in.(new,confirmed)&${SELECT}&order=date&order=time`)
-        await tg('sendMessage', { chat_id: chatId, text: 'Записи на две недели вперёд:', reply_markup: KEYBOARD })
-        await sendList(chatId, list, 'На ближайшие две недели записей нет.')
+        // все будущие записи, а не окно в пару недель: окошки часто ставятся на месяц вперёд
+        const list = await db(`bookings?date=gte.${today()}&status=in.(new,confirmed)&${SELECT}&order=date&order=time`)
+        await tg('sendMessage', { chat_id: chatId, text: 'Все записи, которые впереди:', reply_markup: KEYBOARD })
+        await sendList(chatId, list, 'Впереди записей пока нет.')
       } else {
         await tg('sendMessage', { chat_id: chatId, text: 'Выбери кнопку внизу: Сегодня, Новые заявки или Ближайшие записи.', reply_markup: KEYBOARD })
       }
