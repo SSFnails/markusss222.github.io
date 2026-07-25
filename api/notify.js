@@ -51,12 +51,16 @@ export default async function handler(req, res) {
     if (b.price) lines.push(`Цена: ${b.price} р.`)
     if (b.notes) lines.push(`Комментарий: ${b.notes}`)
     lines.push('', 'Открой приложение, чтобы подтвердить.')
+    const text = lines.join('\n')
 
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: lines.join('\n') }),
-    })
+    // получателей может быть несколько (мастер и Марк), список через запятую
+    for (const id of chatId.split(',').map((s) => s.trim()).filter(Boolean)) {
+      await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: id, text }),
+      })
+    }
     res.status(200).json({ ok: true })
   } catch (e) {
     // всегда 200, чтобы вебхук не уходил в бесконечные повторы

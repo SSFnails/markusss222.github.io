@@ -29,10 +29,12 @@ export default async function handler(req, res) {
     text = `Доброе утро! Сегодня к тебе:\n\n${rows.join('\n')}`
   }
 
-  await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: chatId, text }),
-  })
+  for (const id of chatId.split(',').map((s) => s.trim()).filter(Boolean)) {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: id, text }),
+    })
+  }
   res.status(200).json({ ok: true, count: bookings?.length || 0 })
 }
