@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAutoRefresh } from '../lib/useAutoRefresh'
-import { fmtDateFull, fmtTime, toISO, todayISO } from '../lib/format'
+import { MONTHS, fmtDateFull, fmtTime, toISO, todayISO } from '../lib/format'
 import { Btn, Card, Minion, MinionPeek, Spinner, StatusChip, inputCls } from '../ui'
 import MonthSheet from '../MonthSheet'
 import BookingForm from '../BookingForm'
@@ -22,15 +22,18 @@ export default function Calendar() {
   const [formSlot, setFormSlot] = useState(null) // {date, slotId}
   const [selected, setSelected] = useState(null)
   const [error, setError] = useState('')
+  const [monthOpen, setMonthOpen] = useState(true)
+  const [monthBusy, setMonthBusy] = useState(false)
 
   const from = toISO(cursor)
   const to = toISO(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0))
+  const monthKey = from.slice(0, 7)
 
   const seq = useRef(0)
   const load = useCallback(async () => {
     // при быстром листании месяцев старый ответ не должен перекрыть новый
     const my = ++seq.current
-    const [s, b] = await Promise.all([
+    const [s, b, m] = await Promise.all([
       supabase.from('slots').select('*').gte('date', from).lte('date', to).order('time'),
       supabase
         .from('bookings')
@@ -39,12 +42,15 @@ export default function Calendar() {
         .lte('date', to)
         .in('status', ['new', 'confirmed', 'done', 'no_show'])
         .order('time'),
+      supabase.from('month_settings').select('is_open').eq('month', monthKey).maybeSingle(),
     ])
     if (my !== seq.current) return
     setSlots(s.data || [])
     setBookings(b.data || [])
+    // нет строки = месяц открыт
+    setMonthOpen(m.data ? m.data.is_open : true)
     setLoading(false)
-  }, [from, to])
+  }, [from, to, monthKey])
 
   useEffect(() => {
     setLoading(true)
@@ -79,6 +85,23 @@ export default function Calendar() {
     load()
   }
 
+  // открыть или скрыть весь месяц от клиенток. Окошки при этом не меняются.
+  async function toggleMonth() {
+    if (monthBusy) return
+    setMonthBusy(true)
+    setError('')
+    const next = !monthOpen
+    const { error: e } = await supabase
+      .from('month_settings')
+      .upsert({ month: monthKey, is_open: next, updated_at: new Date().toISOString() }, { onConflict: 'month' })
+    setMonthBusy(false)
+    if (e) {
+      setError('Не получилось переключить месяц, попробуй ещё раз.')
+      return
+    }
+    setMonthOpen(next)
+  }
+
   function shiftMonth(n) {
     setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + n, 1))
   }
@@ -96,7 +119,30 @@ export default function Calendar() {
             selected={day}
             onPickDay={setDay}
             pickableEmpty
+            closed={!monthOpen}
           />
+
+          <Card className={`mt-5 flex items-center justify-between gap-3 ${monthOpen ? '' : '!border-gold/50 !bg-gold/10'}`}>
+            <div>
+              <div className="font-medium">
+                <span className="capitalize">{MONTHS[cursor.getMonth()]}</span>{' '}
+                {monthOpen ? 'открыт для записи' : 'скрыт от клиенток'}
+              </div>
+              <div className="mt-0.5 text-sm leading-relaxed text-cream-dim">
+                {monthOpen
+                  ? 'Клиентки видят свободные окошки этого месяца и могут записаться.'
+                  : 'Окошки на месте, но клиентки их не видят. Спокойно расставь время и открой, когда будешь готова.'}
+              </div>
+            </div>
+            <Btn
+              kind={monthOpen ? 'ghost' : 'primary'}
+              onClick={toggleMonth}
+              disabled={monthBusy}
+              className="shrink-0 !py-2"
+            >
+              {monthBusy ? '...' : monthOpen ? 'Закрыть' : 'Открыть'}
+            </Btn>
+          </Card>
 
           <div className="mt-6">
             <div className="flex items-center justify-between">

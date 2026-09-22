@@ -52,6 +52,13 @@ create table if not exists bookings (
   created_at timestamptz not null default now()
 );
 
+-- открыт ли месяц для клиентов. Нет строки = месяц открыт.
+create table if not exists month_settings (
+  month text primary key,              -- '2026-10'
+  is_open boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+
 -- ручные доходы и расходы мастера (расходники и прочее)
 create table if not exists transactions (
   id uuid primary key default gen_random_uuid(),
@@ -89,16 +96,26 @@ alter table services enable row level security;
 alter table slots enable row level security;
 alter table bookings enable row level security;
 alter table transactions enable row level security;
+alter table month_settings enable row level security;
 
 create policy "master all transactions" on transactions for all to authenticated using (true) with check (true);
+create policy "master all month_settings" on month_settings for all to authenticated using (true) with check (true);
 create policy "master all clients" on clients for all to authenticated using (true) with check (true);
 create policy "master all services" on services for all to authenticated using (true) with check (true);
 create policy "master all slots" on slots for all to authenticated using (true) with check (true);
 create policy "master all bookings" on bookings for all to authenticated using (true) with check (true);
 
 create policy "public services" on services for select to anon using (is_active);
--- клиенты видят все будущие окошки (занятые показываются перечёркнутыми, без имён)
-create policy "public future slots" on slots for select to anon using (date >= current_date);
+-- клиенты видят будущие окошки открытых месяцев (занятые показываются перечёркнутыми, без имён)
+create policy "public future slots" on slots for select to anon
+  using (
+    date >= current_date
+    and not exists (
+      select 1 from month_settings m
+      where m.month = to_char(slots.date, 'YYYY-MM') and m.is_open = false
+    )
+  );
+create policy "public read month_settings" on month_settings for select to anon using (true);
 
 -- ЗАПИСЬ КЛИЕНТА С ПУБЛИЧНОЙ СТРАНИЦЫ --------------------------------------
 -- Атомарно: проверяет что слот ещё свободен, находит или создаёт клиента,
@@ -132,6 +149,14 @@ begin
   select * into v_slot from slots where id = p_slot_id and status = 'free' for update;
   if not found then
     raise exception 'SLOT_TAKEN';
+  end if;
+
+  -- месяц скрыт от клиентов: записаться в него нельзя, даже зная окошко
+  if exists (
+    select 1 from month_settings m
+    where m.month = to_char(v_slot.date, 'YYYY-MM') and m.is_open = false
+  ) then
+    raise exception 'MONTH_CLOSED';
   end if;
 
   if p_service_id is null then

@@ -110,6 +110,11 @@ export default function Book() {
           setError('Ой, это окошко только что заняли. Выберите, пожалуйста, другое.')
           await loadSlots()
           setSlotId(null)
+        } else if ((e.message || '').includes('MONTH_CLOSED')) {
+          setError('Запись на этот месяц уже закрыта. Выберите, пожалуйста, другую дату.')
+          await loadSlots()
+          setSlotId(null)
+          setDate(null)
         } else {
           setError('Что-то пошло не так. Проверьте интернет и попробуйте ещё раз, всё введённое сохранилось.')
         }

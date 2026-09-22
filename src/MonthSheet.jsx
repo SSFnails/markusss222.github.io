@@ -13,6 +13,7 @@ export default function MonthSheet({
   canPrev = true,
   canNext = true,
   dense = false, // узкий контейнер: дни недели всегда короткие
+  closed = false, // месяц скрыт от клиенток (только для мастера)
 }) {
   const pad = (new Date(cursor).getDay() + 6) % 7
   const daysInMonth = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate()
@@ -38,6 +39,9 @@ export default function MonthSheet({
           </span>
           {cursor.getFullYear() !== new Date().getFullYear() && (
             <span className="ml-2 align-super text-xs text-cream-dim">{cursor.getFullYear()}</span>
+          )}
+          {closed && (
+            <span className="mt-1.5 block text-[11px] uppercase tracking-[0.15em] text-gold">скрыт от клиенток</span>
           )}
         </div>
         <button
